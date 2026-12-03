@@ -112,7 +112,7 @@ class McpExecuteNode:
         mcp_tools = await self._list_tools()
 
         for _iteration in range(self._max_iterations):
-            req = CompletionRequest(messages=messages, model="", tools=mcp_tools)
+            req = CompletionRequest(messages=list(messages), model="", tools=mcp_tools)
             result = await self._provider.complete(req)
             total_usage = self._accumulate(total_usage, result.usage)
 
@@ -125,6 +125,11 @@ class McpExecuteNode:
                     events=events,
                 )
 
+            # Provider APIs require the assistant turn that made the calls
+            # before the tool results that answer them.
+            messages.append(
+                Message(role="assistant", content=result.text, tool_calls=list(result.tool_calls))
+            )
             for tool_call in result.tool_calls:
                 # ── 1. Tool-call guards (argument scan + exfiltration) ──────
                 for guard in self._tool_call_guards:
@@ -235,7 +240,11 @@ class McpExecuteNode:
 
                 # ── 5. Feed result back into message history ─────────────────
                 messages.append(
-                    Message(role="tool", content=f"[{tool_call.name}]: {tool_result_text}")
+                    Message(
+                        role="tool",
+                        content=f"[{tool_call.name}]: {tool_result_text}",
+                        tool_call_id=tool_call.id,
+                    )
                 )
 
         # Safety: max iterations reached — return whatever text we have.

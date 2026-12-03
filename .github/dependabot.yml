@@ -17,8 +17,10 @@ updates:
     groups:
       docs-toolchain:
         patterns: ["*"]
-    # vitepress-plugin-mermaid@2 declares a mermaid 10/11 peer; package.json
-    # overrides it to our mermaid. Drop the override once the plugin supports 12.
+    # vitepress-plugin-mermaid@2 declares mermaid 10/11 and VitePress 1 peers;
+    # package.json overrides both to ours (we run VitePress 2, mermaid 12).
+    # Drop the overrides once the plugin supports them. Vite comes from
+    # VitePress's own dependency range, so it moves with VitePress.
 
   - package-ecosystem: github-actions
     directory: /

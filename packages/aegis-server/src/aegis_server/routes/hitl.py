@@ -7,7 +7,7 @@ POST /v1/runs/{run_id}/resume  — approve or deny a paused run
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
@@ -21,7 +21,9 @@ router = APIRouter()
 
 
 class ResumeRequest(BaseModel):
-    decision: str  # "approved" | "denied"
+    # Anything else is rejected (422): the graph treats every decision but
+    # "denied" as an approval, so a typo like "deny" must never get through.
+    decision: Literal["approved", "denied"]
 
 
 class RunStatusResponse(BaseModel):

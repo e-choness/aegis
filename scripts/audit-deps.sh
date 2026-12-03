@@ -21,12 +21,6 @@ ACCEPTED=(
   PYSEC-2026-3813   # CVE-2026-45830
   PYSEC-2026-3814   # CVE-2026-45833
   PYSEC-2026-3815   # CVE-2026-45831
-  # cryptography < 49 (Presidio caps it at <49) — X.509 chain validation and
-  # PKCS#7 decryption. Aegis never calls those APIs (TLS goes through Python's
-  # ssl module; Presidio uses cryptography's AES helpers only).
-  PYSEC-2026-3552   # CVE-2026-69247
-  PYSEC-2026-3553   # CVE-2026-69249
-  PYSEC-2026-3554   # CVE-2026-69248
 )
 
 ignore_args=()

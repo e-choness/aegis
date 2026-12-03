@@ -165,6 +165,29 @@ def test_hitl_deny_terminates_with_denied_status() -> None:
     assert denied_events, f"No denied verdict event found in: {events}"
 
 
+@pytest.mark.parametrize("decision", ["deny", "rejected", "", None])
+def test_hitl_unknown_decision_is_rejected_not_approved(decision: str | None) -> None:
+    """Only "approved" approves: anything else is a 422 and the run stays paused."""
+    store = InMemoryRunStore()
+    app, _ks, api_key = _make_hitl_app(run_store=store)
+    with TestClient(app, raise_server_exceptions=True) as client:
+        run_resp = client.post(
+            "/v1/runs",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={"messages": [{"role": "user", "content": "hello"}]},
+        )
+        run_id = run_resp.json()["run_id"]
+        resume_resp = client.post(
+            f"/v1/runs/{run_id}/resume",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={} if decision is None else {"decision": decision},
+        )
+    assert resume_resp.status_code == 422
+    record = asyncio.run(store.get(run_id))
+    assert record is not None
+    assert record.status == "paused"
+
+
 def test_hitl_deny_status_stored_in_run_store() -> None:
     store = InMemoryRunStore()
     app, _ks, api_key = _make_hitl_app(run_store=store)

@@ -21,6 +21,9 @@ ignore = [
 known-first-party = ["aegis_core", "aegis_server", "aegis_cli", "aegis_sdk"]
 
 [format]
+# Docs snippets are checked by pytest-examples (tests/docs), which formats at
+# 88 columns; ruff's 100-column Markdown formatting would fight it.
+exclude = ["*.md"]
 quote-style = "double"
 indent-style = "space"
 

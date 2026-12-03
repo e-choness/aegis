@@ -41,7 +41,9 @@ def _compute_hash(record_without_hash: dict) -> str:
 
 @app.command("export")
 def export_ledger(
-    output: Path | None = typer.Option(None, "--output", "-o", help="Output file (default: stdout)."),
+    output: Path | None = typer.Option(
+        None, "--output", "-o", help="Output file (default: stdout)."
+    ),
     fmt: str = typer.Option("jsonl", "--format", "-f", help="Output format: jsonl or csv."),
     since_seq: int = typer.Option(0, "--since-seq", help="Return records with seq > N."),
     route: str | None = typer.Option(None, "--route", help="Filter by route/model_id."),

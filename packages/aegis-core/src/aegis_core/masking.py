@@ -143,10 +143,18 @@ def sanitize_event(node: str, stage: str, masked: dict[str, str]) -> RunEvent:
 
 
 def unmask(text: str, mask_map: dict[str, str]) -> str:
-    """Restore every placeholder in *text* from *mask_map*."""
-    for placeholder, original in mask_map.items():
-        text = text.replace(placeholder, original)
-    return text
+    """Restore every placeholder in *text* from *mask_map*.
+
+    One pass over the text: a restored value is never scanned again, so an
+    original that itself looks like a placeholder isn't substituted twice.
+    """
+    # Built from the keys, not _PLACEHOLDER: a plugin's entity type may hold
+    # characters outside [A-Z0-9_]. Longest first, so no key shadows another.
+    keys = sorted((k for k in mask_map if k), key=len, reverse=True)
+    if not keys:
+        return text
+    pattern = re.compile("|".join(re.escape(k) for k in keys))
+    return pattern.sub(lambda m: mask_map[m.group(0)], text)
 
 
 class UnmaskNode:

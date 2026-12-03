@@ -35,7 +35,9 @@ def create_run(
     message: str = typer.Argument(..., help="Message content to submit (role=user)."),
     route: str = typer.Option("default", "--route", "-r", help="Route name to use."),
     approver: list[str] | None = typer.Option(
-        None, "--approver", help="Principal ID allowed to approve/deny (repeatable). Any principal if omitted."
+        None,
+        "--approver",
+        help="Principal ID allowed to approve/deny (repeatable). Any principal if omitted.",
     ),
     background: bool = typer.Option(False, "--background", help="Submit as a background run."),
 ) -> None:
@@ -116,7 +118,9 @@ def _resume(run_id: str, decision: str) -> None:
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 403:
             detail = exc.response.json().get("detail") or {}
-            code = detail.get("code", "AEG-AUTH-003") if isinstance(detail, dict) else "AEG-AUTH-003"
+            code = (
+                detail.get("code", "AEG-AUTH-003") if isinstance(detail, dict) else "AEG-AUTH-003"
+            )
             typer.echo(f"{code}: not authorised to {decision} this run.", err=True)
             raise typer.Exit(1) from None
         typer.echo(f"Error {exc.response.status_code}: {exc.response.text}", err=True)

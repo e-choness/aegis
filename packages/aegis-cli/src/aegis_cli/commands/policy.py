@@ -58,11 +58,13 @@ def lint_policy(config_path: Path) -> list[LintIssue]:
         with open(config_path) as f:
             raw = yaml.safe_load(f)
     except Exception as exc:
-        issues.append(LintIssue(
-            code="AEG-POL-000",
-            message=f"Failed to parse YAML: {exc}",
-            location=str(config_path),
-        ))
+        issues.append(
+            LintIssue(
+                code="AEG-POL-000",
+                message=f"Failed to parse YAML: {exc}",
+                location=str(config_path),
+            )
+        )
         return issues
 
     if not isinstance(raw, dict):
@@ -85,25 +87,29 @@ def lint_policy(config_path: Path) -> list[LintIssue]:
         try:
             registry.get(pack, "aegis.packs")
         except AegisPluginNotFoundError:
-            issues.append(LintIssue(
-                code="AEG-POL-002",
-                message=f"Guardrail pack {pack!r} is not installed.",
-                location=f"guardrails.{guard_name}.pack",
-            ))
+            issues.append(
+                LintIssue(
+                    code="AEG-POL-002",
+                    message=f"Guardrail pack {pack!r} is not installed.",
+                    location=f"guardrails.{guard_name}.pack",
+                )
+            )
 
     # AEG-POL-001: pipeline refs must exist in guardrails section
     def _check_refs(refs: list, location: str) -> None:
         for ref in refs:
             base = str(ref).split(".")[0]
             if base not in guardrails_section:
-                issues.append(LintIssue(
-                    code="AEG-POL-001",
-                    message=(
-                        f"Pipeline references unknown guardrail {ref!r}. "
-                        f"Declared: {list(guardrails_section)}"
-                    ),
-                    location=location,
-                ))
+                issues.append(
+                    LintIssue(
+                        code="AEG-POL-001",
+                        message=(
+                            f"Pipeline references unknown guardrail {ref!r}. "
+                            f"Declared: {list(guardrails_section)}"
+                        ),
+                        location=location,
+                    )
+                )
 
     pipeline_section: dict = raw.get("pipeline") or {}
     if isinstance(pipeline_section, dict):
@@ -128,16 +134,20 @@ def lint_policy(config_path: Path) -> list[LintIssue]:
         for ref in egress_refs:
             base = str(ref).split(".")[0]
             guard_cfg = guardrails_section.get(base) or {}
-            guard_streaming = guard_cfg.get("streaming", "none") if isinstance(guard_cfg, dict) else "none"
+            guard_streaming = (
+                guard_cfg.get("streaming", "none") if isinstance(guard_cfg, dict) else "none"
+            )
             if guard_streaming != "incremental":
-                issues.append(LintIssue(
-                    code="AEG-POL-003",
-                    message=(
-                        f"Egress guard {ref!r} has streaming={guard_streaming!r}; "
-                        f"this route will buffer responses instead of true-streaming."
-                    ),
-                    location=location,
-                ))
+                issues.append(
+                    LintIssue(
+                        code="AEG-POL-003",
+                        message=(
+                            f"Egress guard {ref!r} has streaming={guard_streaming!r}; "
+                            f"this route will buffer responses instead of true-streaming."
+                        ),
+                        location=location,
+                    )
+                )
 
     _check_streaming_downgrade(
         pipeline_section.get("egress") or [] if isinstance(pipeline_section, dict) else [],
@@ -157,7 +167,10 @@ def lint_policy(config_path: Path) -> list[LintIssue]:
     from aegis_core.config.build import UNWIRED_STAGES
 
     stage_sections: list[tuple[str, Any]] = [("pipeline", pipeline_section)] + [
-        (f"routes.{rname}.pipeline", (rcfg or {}).get("pipeline") if isinstance(rcfg, dict) else None)
+        (
+            f"routes.{rname}.pipeline",
+            (rcfg or {}).get("pipeline") if isinstance(rcfg, dict) else None,
+        )
         for rname, rcfg in routes_section.items()
     ]
     for location, section in stage_sections:
@@ -165,15 +178,17 @@ def lint_policy(config_path: Path) -> list[LintIssue]:
             continue
         for stage in UNWIRED_STAGES:
             if section.get(stage):
-                issues.append(LintIssue(
-                    code="AEG-POL-004",
-                    message=(
-                        f"{stage} stage is not enforced by aegis serve; the server "
-                        "will refuse to start. Remove this key and govern tools with "
-                        "the route's tools: and tool_guards:."
-                    ),
-                    location=f"{location}.{stage}",
-                ))
+                issues.append(
+                    LintIssue(
+                        code="AEG-POL-004",
+                        message=(
+                            f"{stage} stage is not enforced by aegis serve; the server "
+                            "will refuse to start. Remove this key and govern tools with "
+                            "the route's tools: and tool_guards:."
+                        ),
+                        location=f"{location}.{stage}",
+                    )
+                )
 
     # AEG-POL-005: declared residency vs. region encoded in the endpoint URL.
     issues.extend(_lint_residency_endpoints(raw.get("providers") or {}))
@@ -188,11 +203,13 @@ def lint_policy(config_path: Path) -> list[LintIssue]:
             try:
                 exporter_registry.get(str(exp_type), "aegis.exporters")
             except AegisPluginNotFoundError:
-                issues.append(LintIssue(
-                    code="AEG-POL-006",
-                    message=f"Exporter type {exp_type!r} is not installed.",
-                    location=f"exporters.{exp_name}.type",
-                ))
+                issues.append(
+                    LintIssue(
+                        code="AEG-POL-006",
+                        message=f"Exporter type {exp_type!r} is not installed.",
+                        location=f"exporters.{exp_name}.type",
+                    )
+                )
 
     return issues
 
@@ -218,14 +235,16 @@ def _lint_residency_endpoints(providers: dict) -> list[LintIssue]:
             endpoint_url=str(base_url),
         )
         for violation in lint_endpoint(profile):
-            issues.append(LintIssue(
-                code="AEG-POL-005",
-                message=(
-                    f"endpoint region '{violation.detected}' ({violation.provider}) does not "
-                    f"match declared residency.region '{violation.declared}'"
-                ),
-                location=f"providers.{pname}.residency.region",
-            ))
+            issues.append(
+                LintIssue(
+                    code="AEG-POL-005",
+                    message=(
+                        f"endpoint region '{violation.detected}' ({violation.provider}) does not "
+                        f"match declared residency.region '{violation.declared}'"
+                    ),
+                    location=f"providers.{pname}.residency.region",
+                )
+            )
     return issues
 
 

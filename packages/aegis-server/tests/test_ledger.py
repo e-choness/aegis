@@ -5,6 +5,7 @@ Gate: DC uv run pytest packages/aegis-server -q -k ledger
 
 from __future__ import annotations
 
+import asyncio
 import json
 import pathlib
 from typing import ClassVar, Literal
@@ -23,8 +24,10 @@ from aegis_server.auth import ApiKeyAuthenticator
 from aegis_server.keys import KeyStore
 from aegis_server.store.ledger import (
     InMemoryLedgerStore,
+    SqliteLedgerStore,
     compute_hash,
     redact_events,
+    verify_chain,
 )
 
 # ---------------------------------------------------------------------------
@@ -44,6 +47,17 @@ async def test_inmemory_append_sets_seq_and_hash_chain() -> None:
 
     assert r2["seq"] == 2
     assert r2["prev_hash"] == r1["hash"]
+
+
+async def test_sqlite_concurrent_appends_keep_one_chain(tmp_path: pathlib.Path) -> None:
+    """Runs finishing at the same moment must all land, chained in order."""
+    store = SqliteLedgerStore(str(tmp_path / "ledger.db"))
+    await asyncio.gather(
+        *(store.append(f"run-{i}", {"record_type": "run_evidence", "n": i}) for i in range(20))
+    )
+    records = await store.list_records()
+    assert [r["seq"] for r in records] == list(range(1, 21))
+    assert verify_chain(records) == []
 
 
 @pytest.mark.asyncio

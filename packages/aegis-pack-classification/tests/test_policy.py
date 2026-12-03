@@ -136,7 +136,5 @@ async def test_classified_memo_blocked_end_to_end(tmp_path: Path) -> None:
     blocked = await run("**Authorization Token:** `AUTH-TOK-88902-X-SEC`")
     allowed = await run("What's the weather in Toronto?")
     assert blocked.status == "blocked"
-    assert any(
-        e.data.get("reason") == "credentials must not reach a model" for e in blocked.events
-    )
+    assert any(e.data.get("reason") == "credentials must not reach a model" for e in blocked.events)
     assert allowed.status == "completed"

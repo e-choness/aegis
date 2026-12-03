@@ -148,7 +148,9 @@ def test_sync_chat_posts_to_chat_completions() -> None:
         "object": "chat.completion",
         "created": 0,
         "model": "default",
-        "choices": [{"index": 0, "message": {"role": "assistant", "content": "hi"}, "finish_reason": "stop"}],
+        "choices": [
+            {"index": 0, "message": {"role": "assistant", "content": "hi"}, "finish_reason": "stop"}
+        ],
         "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
     }
     client = AegisClient("http://test", "key")
@@ -165,7 +167,9 @@ def test_sync_chat_posts_to_chat_completions() -> None:
 
 def test_sync_stream_chat_yields_parsed_chunks() -> None:
     """stream_chat() parses SSE lines and yields dicts."""
-    chunk1 = json.dumps({"object": "chat.completion.chunk", "choices": [{"delta": {"content": "hello"}}]})
+    chunk1 = json.dumps(
+        {"object": "chat.completion.chunk", "choices": [{"delta": {"content": "hello"}}]}
+    )
     sse_lines = [f"data: {chunk1}", "data: [DONE]"]
 
     mock_resp = MagicMock()
@@ -190,7 +194,9 @@ def test_sync_stream_chat_yields_parsed_chunks() -> None:
 def test_sync_create_run_raises_on_401() -> None:
     """create_run() raises HTTPStatusError on 401."""
     client = AegisClient("http://test", "badkey")
-    with patch.object(client._client, "post", return_value=_mock_response(401, {"detail": "Unauthorized"})):
+    with patch.object(
+        client._client, "post", return_value=_mock_response(401, {"detail": "Unauthorized"})
+    ):
         with pytest.raises(httpx.HTTPStatusError):
             client.create_run([{"role": "user", "content": "hi"}])
 

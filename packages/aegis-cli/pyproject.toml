@@ -23,8 +23,8 @@ dependencies = [
     "aegis-gateway-core",
     "aegis-gateway-sdk",
     "aegis-gateway-server",
-    "typer>=0.12",
-    "rich>=13",
+    "typer>=0.29",
+    "rich>=15",
 ]
 
 [project.urls]

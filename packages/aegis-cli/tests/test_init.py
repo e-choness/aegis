@@ -70,9 +70,8 @@ class TestInitLintClean:
         write_init_yaml(out)
         issues = lint_policy(out)
         pol001 = [i for i in issues if i.code == "AEG-POL-001"]
-        assert not pol001, (
-            "aegis init output has broken pipeline refs:\n"
-            + "\n".join(f"  {i.location}: {i.message}" for i in pol001)
+        assert not pol001, "aegis init output has broken pipeline refs:\n" + "\n".join(
+            f"  {i.location}: {i.message}" for i in pol001
         )
 
     def test_output_lints_clean_pol002(self, tmp_path: Path) -> None:
@@ -95,9 +94,8 @@ class TestInitLintClean:
         write_init_yaml(out)
         issues = lint_policy(out)
         pol002 = [i for i in issues if i.code == "AEG-POL-002"]
-        assert not pol002, (
-            "aegis init output has uninstalled pack refs:\n"
-            + "\n".join(f"  {i.location}: {i.message}" for i in pol002)
+        assert not pol002, "aegis init output has uninstalled pack refs:\n" + "\n".join(
+            f"  {i.location}: {i.message}" for i in pol002
         )
 
     def test_output_is_valid_yaml(self, tmp_path: Path) -> None:

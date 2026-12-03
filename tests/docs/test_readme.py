@@ -17,8 +17,8 @@ README = ROOT / "README.md"
 
 # Required sections in README, in this order
 REQUIRED_SECTIONS = [
-    "media/banner-wide.svg",           # animated banner
-    "[![CI]",                            # badge row — CI first
+    "media/banner-wide.svg",  # animated banner
+    "[![CI]",  # badge row — CI first
     "[![Docs]",
     "[![PyPI version]",
     "[![Python versions]",
@@ -93,9 +93,7 @@ def test_badge_row_exact() -> None:
 
 def test_banner_path_exists() -> None:
     """The banner image path referenced in README must exist on disk."""
-    assert (ROOT / "media" / "banner-wide.svg").exists(), (
-        "media/banner-wide.svg does not exist"
-    )
+    assert (ROOT / "media" / "banner-wide.svg").exists(), "media/banner-wide.svg does not exist"
 
 
 def test_relative_links_resolve() -> None:

@@ -34,7 +34,9 @@ def create(
 
     store = KeyStore(path=keys_path)
     key = store.create(principal_id=principal_id, team=team)
-    _console.print("[bold green]Key created.[/bold green] Store this — it will not be shown again.\n")
+    _console.print(
+        "[bold green]Key created.[/bold green] Store this — it will not be shown again.\n"
+    )
     _console.print(key, markup=False)
 
 

@@ -94,9 +94,7 @@ def write_init_yaml(output: Path, force: bool = False) -> None:
         FileExistsError: If *output* exists and *force* is False.
     """
     if output.exists() and not force:
-        raise FileExistsError(
-            f"{output} already exists. Use --force to overwrite."
-        )
+        raise FileExistsError(f"{output} already exists. Use --force to overwrite.")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(_TEMPLATE)
 

@@ -49,13 +49,17 @@ def add(
     ] = None,
     overwrite: Annotated[
         bool,
-        typer.Option("--overwrite/--no-overwrite", help="Replace existing profile with the same name."),
+        typer.Option(
+            "--overwrite/--no-overwrite", help="Replace existing profile with the same name."
+        ),
     ] = False,
     yes: Annotated[
         bool,
         typer.Option("--yes", "-y", help="Skip confirmation prompt."),
     ] = False,
-    store_path: Annotated[Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)] = None,
+    store_path: Annotated[
+        Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)
+    ] = None,
 ) -> None:
     """Add a named provider profile."""
     residency: dict[str, str] = {}
@@ -74,7 +78,9 @@ def add(
     store = _get_store(store_path)
 
     if not yes:
-        _console.print(f"Adding provider profile [bold]{name}[/bold] (type={provider_type}, model={model})")
+        _console.print(
+            f"Adding provider profile [bold]{name}[/bold] (type={provider_type}, model={model})"
+        )
         typer.confirm("Proceed?", abort=True)
 
     try:
@@ -88,7 +94,9 @@ def add(
 
 @app.command("list")
 def list_providers(
-    store_path: Annotated[Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)] = None,
+    store_path: Annotated[
+        Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)
+    ] = None,
 ) -> None:
     """List all saved provider profiles."""
     store = _get_store(store_path)
@@ -96,7 +104,9 @@ def list_providers(
     default = store.get_default()
 
     if not profiles:
-        _console.print("No provider profiles found. Use [bold]aegis provider add[/bold] to create one.")
+        _console.print(
+            "No provider profiles found. Use [bold]aegis provider add[/bold] to create one."
+        )
         return
 
     table = Table(title="Provider Profiles")
@@ -124,7 +134,9 @@ def list_providers(
 @app.command("use")
 def use(
     name: Annotated[str, typer.Argument(help="Profile name to set as default.")],
-    store_path: Annotated[Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)] = None,
+    store_path: Annotated[
+        Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)
+    ] = None,
 ) -> None:
     """Set a provider profile as the default."""
     store = _get_store(store_path)
@@ -143,7 +155,9 @@ def probe_provider(
         str | None,
         typer.Argument(help="Profile name to test (defaults to the default profile)."),
     ] = None,
-    store_path: Annotated[Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)] = None,
+    store_path: Annotated[
+        Path | None, typer.Option("--store", help=_STORE_HELP, hidden=True)
+    ] = None,
 ) -> None:
     """Test connectivity to a provider by requesting provider info."""
     store = _get_store(store_path)
@@ -151,7 +165,9 @@ def probe_provider(
     if name is None:
         name = store.get_default()
         if name is None:
-            _err_console.print("No default provider set. Specify a profile name or run 'aegis provider use'.")
+            _err_console.print(
+                "No default provider set. Specify a profile name or run 'aegis provider use'."
+            )
             raise typer.Exit(1)
 
     try:
@@ -160,7 +176,9 @@ def probe_provider(
         _err_console.print(str(exc))
         raise typer.Exit(1) from exc
 
-    _console.print(f"Testing provider profile [bold]{profile.name}[/bold] (type={profile.provider_type}, model={profile.model})")
+    _console.print(
+        f"Testing provider profile [bold]{profile.name}[/bold] (type={profile.provider_type}, model={profile.model})"
+    )
     _console.print("[green]✓[/green] Profile loaded successfully.")
     if profile.base_url:
         _console.print(f"  base_url: {profile.base_url}")

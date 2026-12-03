@@ -12,14 +12,18 @@ runner = CliRunner()
 
 
 def test_plugin_new_creates_package(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["plugin", "new", "cli-demo", "--kind", "node", "--output-dir", str(tmp_path)])
+    result = runner.invoke(
+        app, ["plugin", "new", "cli-demo", "--kind", "node", "--output-dir", str(tmp_path)]
+    )
     assert result.exit_code == 0, result.output
     assert (tmp_path / "aegis-node-cli-demo").exists()
     assert "aegis plugin test" in result.output
 
 
 def test_plugin_new_rejects_unknown_kind(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["plugin", "new", "x", "--kind", "database", "--output-dir", str(tmp_path)])
+    result = runner.invoke(
+        app, ["plugin", "new", "x", "--kind", "database", "--output-dir", str(tmp_path)]
+    )
     assert result.exit_code == 1
     assert "Unknown plugin kind" in result.output
 

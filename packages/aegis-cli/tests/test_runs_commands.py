@@ -179,9 +179,7 @@ def test_runs_show_not_found_exits_1() -> None:
     """aegis runs show <missing> on 404 exits with code 1."""
     mock_resp = MagicMock(status_code=404, text="Not found")
     mock = _make_mock_client()
-    mock.get_run.side_effect = httpx.HTTPStatusError(
-        "404", request=MagicMock(), response=mock_resp
-    )
+    mock.get_run.side_effect = httpx.HTTPStatusError("404", request=MagicMock(), response=mock_resp)
     with patch("aegis_cli.commands.runs.AegisClient", return_value=mock):
         result = runner.invoke(app, ["show", "missing"])
     assert result.exit_code == 1

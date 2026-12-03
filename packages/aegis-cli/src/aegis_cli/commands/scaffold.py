@@ -523,9 +523,7 @@ def scaffold_plugin(
         ValueError: If *kind* is not one of the supported kinds.
     """
     if kind not in _VALID_KINDS:
-        raise ValueError(
-            f"Unknown plugin kind {kind!r}. Valid kinds: {', '.join(_VALID_KINDS)}"
-        )
+        raise ValueError(f"Unknown plugin kind {kind!r}. Valid kinds: {', '.join(_VALID_KINDS)}")
 
     pkg_name = f"aegis-{kind}-{name}"
     module_name = f"aegis_{kind}_{_to_snake(name)}"
@@ -548,7 +546,9 @@ def scaffold_plugin(
         (src_pkg / "__init__.py").write_text(_guardrail_init(module_name, class_name))
         (src_pkg / "guard.py").write_text(_guardrail_impl(class_name, name_lower))
         (src_pkg / "factory.py").write_text(_guardrail_factory(module_name, class_name, name_lower))
-        (tests_dir / "test_contract.py").write_text(_guardrail_contract_test(module_name, class_name))
+        (tests_dir / "test_contract.py").write_text(
+            _guardrail_contract_test(module_name, class_name)
+        )
         (tests_dir / "test_factory.py").write_text(_factory_test(module_name, name_lower))
     elif kind == "node":
         (src_pkg / "__init__.py").write_text(_node_init(module_name, class_name))
@@ -559,10 +559,14 @@ def scaffold_plugin(
     elif kind == "provider":
         (src_pkg / "__init__.py").write_text(_provider_init(module_name, class_name))
         (src_pkg / "provider.py").write_text(_provider_impl(class_name, name_lower))
-        (tests_dir / "test_contract.py").write_text(_provider_contract_test(module_name, class_name))
+        (tests_dir / "test_contract.py").write_text(
+            _provider_contract_test(module_name, class_name)
+        )
     else:  # exporter
         (src_pkg / "__init__.py").write_text(_exporter_init(module_name, class_name))
         (src_pkg / "exporter.py").write_text(_exporter_impl(class_name, name_lower))
-        (tests_dir / "test_contract.py").write_text(_exporter_contract_test(module_name, class_name))
+        (tests_dir / "test_contract.py").write_text(
+            _exporter_contract_test(module_name, class_name)
+        )
 
     return pkg_root

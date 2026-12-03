@@ -129,12 +129,18 @@ class TestCheckProvidersReachable:
 
     def test_fail_when_provider_unreachable(self, tmp_path: Path) -> None:
         store = tmp_path / "providers.json"
-        store.write_text(json.dumps([{
-            "name": "dead-server",
-            "provider_type": "openai_compatible",
-            "model": "test",
-            "base_url": "http://127.0.0.1:19999",  # nothing should be listening here
-        }]))
+        store.write_text(
+            json.dumps(
+                [
+                    {
+                        "name": "dead-server",
+                        "provider_type": "openai_compatible",
+                        "model": "test",
+                        "base_url": "http://127.0.0.1:19999",  # nothing should be listening here
+                    }
+                ]
+            )
+        )
         result = check_providers_reachable(store)
         assert result.status == CheckStatus.FAIL
         assert "dead-server" in result.detail
@@ -142,11 +148,17 @@ class TestCheckProvidersReachable:
     def test_ok_when_no_base_url_profiles(self, tmp_path: Path) -> None:
         store = tmp_path / "providers.json"
         # Profile with no base_url — e.g., cloud provider with no explicit endpoint
-        store.write_text(json.dumps([{
-            "name": "cloud",
-            "provider_type": "anthropic",
-            "model": "claude-3",
-        }]))
+        store.write_text(
+            json.dumps(
+                [
+                    {
+                        "name": "cloud",
+                        "provider_type": "anthropic",
+                        "model": "claude-3",
+                    }
+                ]
+            )
+        )
         result = check_providers_reachable(store)
         # No base_url to ping → considered ok (nothing to check)
         assert result.status == CheckStatus.OK

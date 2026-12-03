@@ -146,7 +146,9 @@ def check_conformance(pkg_root: Path, kind: str) -> list[str]:
         return failures
 
     if set(r1.keys()) != set(r2.keys()):
-        failures.append("from_config() is not deterministic — calling it twice returned different stages.")
+        failures.append(
+            "from_config() is not deterministic — calling it twice returned different stages."
+        )
 
     for stage, nodes in r1.items():
         for node in nodes:
@@ -188,7 +190,9 @@ def run_plugin_tests(pkg_root: Path, kind: str | None = None) -> tuple[bool, lis
 
     resolved_kind = kind or infer_kind(pkg_root)
     if resolved_kind is None:
-        messages.append("Could not infer plugin kind from pyproject.toml; skipping conformance suite.")
+        messages.append(
+            "Could not infer plugin kind from pyproject.toml; skipping conformance suite."
+        )
         return True, messages
 
     failures = check_conformance(pkg_root, resolved_kind)

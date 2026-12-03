@@ -27,9 +27,7 @@ def list_plugins(
 ) -> None:
     """List all discovered Aegis plugins."""
     if group is not None and group not in PLUGIN_GROUPS:
-        _err_console.print(
-            f"Unknown group '{group}'. Valid groups: {', '.join(PLUGIN_GROUPS)}"
-        )
+        _err_console.print(f"Unknown group '{group}'. Valid groups: {', '.join(PLUGIN_GROUPS)}")
         raise typer.Exit(1)
 
     try:
@@ -135,7 +133,9 @@ def new(
 def test(
     path: Annotated[
         Path,
-        typer.Argument(help="Path to a scaffolded plugin package (as returned by `aegis plugin new`)."),
+        typer.Argument(
+            help="Path to a scaffolded plugin package (as returned by `aegis plugin new`)."
+        ),
     ],
 ) -> None:
     """Run pytest plus an independent conformance suite against a plugin package."""

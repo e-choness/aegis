@@ -87,7 +87,7 @@ def query_docs(
     query: str = typer.Argument(..., help="Query text."),
     namespace: str = typer.Option("default", "--namespace", "-n", help="Namespace to query."),
     k: int = typer.Option(4, "--k", "-k", help="Maximum results."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit JSON."),
 ) -> None:
     """Query the RAG vector store and print matching chunks."""
     store, embedder = _make_store_and_embedder()
@@ -101,9 +101,7 @@ def query_docs(
             return
 
         if json_output:
-            typer.echo(
-                json.dumps([{"text": d.text, "metadata": d.metadata} for d in docs])
-            )
+            typer.echo(json.dumps([{"text": d.text, "metadata": d.metadata} for d in docs]))
         else:
             for i, doc in enumerate(docs, 1):
                 source = doc.metadata.get("source", "")

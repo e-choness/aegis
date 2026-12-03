@@ -57,13 +57,19 @@ def main() -> None:
 
     if args.check:
         if not output.exists():
-            print(f"FAIL: {output} does not exist. Run: python scripts/export_openapi.py", file=sys.stderr)
+            print(
+                f"FAIL: {output} does not exist. Run: python scripts/export_openapi.py",
+                file=sys.stderr,
+            )
             sys.exit(1)
         existing = json.loads(output.read_text(encoding="utf-8"))
         # The version comes from git (hatch-vcs) and changes with every commit;
         # only the API surface has to match.
         if _without_version(existing) != _without_version(schema):
-            print(f"FAIL: {output} is out of date. Run: python scripts/export_openapi.py", file=sys.stderr)
+            print(
+                f"FAIL: {output} is out of date. Run: python scripts/export_openapi.py",
+                file=sys.stderr,
+            )
             sys.exit(1)
         print(f"OK: {output} is up to date.")
         return

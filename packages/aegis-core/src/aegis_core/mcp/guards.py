@@ -43,7 +43,10 @@ class ExfiltrationGuard:
         except (TypeError, ValueError):
             arg_text = str(arguments)
 
-        for placeholder in state.mask_map.values():
+        # mask_map is placeholder → original (aegis_core.masking). Match on the
+        # placeholders — the only form of the value the model has seen — and
+        # never name the original: the reason goes to the evidence ledger.
+        for placeholder in state.mask_map:
             if placeholder and placeholder in arg_text:
                 return Verdict.block(
                     f"tool '{tool_name}' arguments contain PII mask placeholder {placeholder!r}; "

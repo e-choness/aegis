@@ -48,7 +48,9 @@ async def main() -> None:
             }
         )
         providers[route] = FakeProvider(complete_response=f"answered from {region}")
-        executor.register(route, provider=providers[route], ingress=residency_pack(route, cfg)["ingress"])
+        executor.register(
+            route, provider=providers[route], ingress=residency_pack(route, cfg)["ingress"]
+        )
 
     for route in ROUTES:
         result = await executor.run(
@@ -61,7 +63,9 @@ async def main() -> None:
         )
         verdict = next(e.data for e in result.events if e.event_type == "verdict")
         called = "yes" if providers[route].complete_calls else "no"
-        print(f"{route:<10} status={result.status:<9} verdict={verdict['verdict']:<17} provider called: {called}")
+        print(
+            f"{route:<10} status={result.status:<9} verdict={verdict['verdict']:<17} provider called: {called}"
+        )
         if verdict.get("reason"):
             print(f"{'':<10} reason: {verdict['reason']}")
 

@@ -10,6 +10,11 @@ from typing import Any
 class Message:
     role: str  # "system" | "user" | "assistant" | "tool"
     content: str
+    #: On an assistant message: the tool calls the model made in that turn.
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    #: On a tool message: the id of the call it answers. Without one (e.g. RAG
+    #: context) providers receive the message as plain context.
+    tool_call_id: str | None = None
 
 
 @dataclass

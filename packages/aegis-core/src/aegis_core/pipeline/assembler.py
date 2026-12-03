@@ -496,6 +496,10 @@ class PipelineAssembler:
         ingress_nodes = ingress or []
         egress_nodes = egress or []
 
+        # True streaming calls provider.stream() itself in place of the execute
+        # stage, which is only equivalent for the plain ExecuteNode. A custom
+        # execute node (e.g. the governed tool loop) must run, so it buffers.
+        custom_execute = execute is not None
         if execute is None and provider is not None:
             execute = ExecuteNode(provider=provider)
 
@@ -531,7 +535,11 @@ class PipelineAssembler:
             )
         graph.add_edge(node_names[-1], END)
 
-        stream_cap = _compute_stream_capability(egress_nodes)
+        stream_cap = (
+            StreamCapability.BUFFERED
+            if custom_execute
+            else _compute_stream_capability(egress_nodes)
+        )
         inc_guards = (
             _collect_incremental_guards(egress_nodes)
             if stream_cap == StreamCapability.TRUE_STREAMING

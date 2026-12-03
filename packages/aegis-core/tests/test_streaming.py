@@ -120,6 +120,15 @@ class TestStreamCapabilityNegotiation:
         pipeline = PipelineAssembler().compile(provider=fake)
         assert pipeline.stream_capability == StreamCapability.TRUE_STREAMING
 
+    def test_custom_execute_node_is_buffered(self) -> None:
+        # True streaming calls provider.stream() in place of the execute stage;
+        # a custom execute node (e.g. the governed tool loop) must still run.
+        from aegis_core.pipeline.nodes import ExecuteNode
+
+        fake = FakeProvider()
+        pipeline = PipelineAssembler().compile(execute=ExecuteNode(provider=fake), provider=fake)
+        assert pipeline.stream_capability == StreamCapability.BUFFERED
+
     def test_incremental_egress_is_true_streaming(self) -> None:
         fake = FakeProvider()
         guards: list[Guardrail] = [_FakeIncrementalGuard()]

@@ -58,7 +58,10 @@ def test_sidebar_links_resolve() -> None:
     config = (DOCS_ROOT / ".vitepress" / "config.mts").read_text(encoding="utf-8")
     for link in re.findall(r"link: '(/[^']*)'", config):
         path = link.split("#")[0].rstrip("/")
-        candidates = [DOCS_ROOT / f"{path.lstrip('/')}.md", DOCS_ROOT / path.lstrip("/") / "index.md"]
+        candidates = [
+            DOCS_ROOT / f"{path.lstrip('/')}.md",
+            DOCS_ROOT / path.lstrip("/") / "index.md",
+        ]
         assert any(c.exists() for c in candidates), f"sidebar link {link!r} has no page"
 
 

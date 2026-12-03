@@ -43,7 +43,9 @@ async def main() -> None:
         k=3,
         tool_result_guards=[ToolResultInjectionGuard()],
     )
-    provider = FakeProvider(complete_response="Aegis governs LLM traffic and records every verdict.")
+    provider = FakeProvider(
+        complete_response="Aegis governs LLM traffic and records every verdict."
+    )
     pipeline = PipelineAssembler().compile(ingress=[retrieval], provider=provider, route="kb")
 
     result = await pipeline.run(
@@ -57,7 +59,9 @@ async def main() -> None:
     print("retrieval verdicts:")
     for event in result.events:
         if event.event_type == "verdict":
-            print(f"  {event.data['doc_id']:<6} {event.data['verdict']:<6} {event.data.get('reason') or ''}")
+            print(
+                f"  {event.data['doc_id']:<6} {event.data['verdict']:<6} {event.data.get('reason') or ''}"
+            )
 
     context = provider.complete_calls[0].messages[-1].content
     print(f"\ncontext the model received:\n  {context.replace(chr(10), chr(10) + '  ')}")

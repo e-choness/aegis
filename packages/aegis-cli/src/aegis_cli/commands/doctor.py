@@ -12,7 +12,9 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-app = typer.Typer(name="doctor", invoke_without_command=True, help="Check Aegis environment health.")
+app = typer.Typer(
+    name="doctor", invoke_without_command=True, help="Check Aegis environment health."
+)
 _console = Console()
 _err_console = Console(stderr=True)
 
@@ -96,10 +98,7 @@ def check_rag_extra() -> HealthCheck:
         return HealthCheck(
             name="rag_extra",
             status=CheckStatus.WARN,
-            detail=(
-                "chromadb not installed. "
-                "Install aegis-core[rag] to enable RAG retrieval."
-            ),
+            detail=("chromadb not installed. Install aegis-core[rag] to enable RAG retrieval."),
         )
     return HealthCheck(name="rag_extra", status=CheckStatus.OK, detail="chromadb found.")
 
@@ -111,8 +110,7 @@ def check_provider_store(store_path: Path = _DEFAULT_PROVIDERS_STORE) -> HealthC
             name="provider_store",
             status=CheckStatus.WARN,
             detail=(
-                f"{store_path} not found. "
-                "Run `aegis provider add` to create a provider profile."
+                f"{store_path} not found. Run `aegis provider add` to create a provider profile."
             ),
         )
     return HealthCheck(

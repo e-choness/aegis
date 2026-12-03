@@ -176,6 +176,10 @@
       "ResumeRequest": {
         "properties": {
           "decision": {
+            "enum": [
+              "approved",
+              "denied"
+            ],
             "title": "Decision",
             "type": "string"
           }
@@ -428,7 +432,7 @@
       "url": "https://github.com/e-choness/aegis/blob/main/LICENSE"
     },
     "title": "Aegis AI Gateway",
-    "version": "2.0.0a2.dev2"
+    "version": "2.0.0a7.dev2"
   },
   "openapi": "3.1.0",
   "paths": {

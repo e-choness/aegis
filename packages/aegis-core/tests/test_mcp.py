@@ -106,20 +106,29 @@ class TestExfiltrationGuard:
 
     async def test_allows_clean_args(self) -> None:
         state = _make_state()
-        state.mask_map["<PERSON_0>"] = "<PERSON_0>"
+        state.mask_map["<PERSON_0>"] = "Alice Smith"
         verdict = await self.guard.scan_call("get_data", {"key": "hello"}, state)
         assert verdict.is_allow
 
     async def test_blocks_when_placeholder_in_args(self) -> None:
         state = _make_state()
-        state.mask_map["original_name"] = "<PERSON_0>"
+        state.mask_map["<PERSON_0>"] = "original_name"
         verdict = await self.guard.scan_call("get_data", {"key": "<PERSON_0>"}, state)
         assert verdict.is_block
         assert "PERSON_0" in (verdict.reason or "")
+        # The reason is written to the evidence ledger: never the original value.
+        assert "original_name" not in (verdict.reason or "")
+
+    async def test_allows_placeholder_not_in_this_run(self) -> None:
+        # The guard matches placeholders (mask_map keys), the form the model saw.
+        state = _make_state()
+        state.mask_map["<PERSON_0>"] = "Alice Smith"
+        verdict = await self.guard.scan_call("get_data", {"key": "<PERSON_1>"}, state)
+        assert verdict.is_allow
 
     async def test_blocks_nested_placeholder(self) -> None:
         state = _make_state()
-        state.mask_map["secret"] = "<EMAIL_0>"
+        state.mask_map["<EMAIL_0>"] = "secret@example.com"
         verdict = await self.guard.scan_call(
             "send_email", {"to": "user@test.com", "body": "check <EMAIL_0>"}, state
         )
@@ -235,8 +244,15 @@ class TestMcpExecuteNodeGoldenPath:
             await node.run(_make_state())
 
         second_call = provider.complete_calls[1]
-        # The last message should be the tool result
-        assert any("tool" == m.role for m in second_call.messages)
+        # The assistant turn that made the call, then the result answering it by id
+        # — the order and linkage provider APIs require.
+        *_, call_turn, result = second_call.messages
+        assert call_turn.role == "assistant"
+        assert [c.id for c in call_turn.tool_calls] == ["tc1"]
+        assert result.role == "tool"
+        assert result.tool_call_id == "tc1"
+        # The first request is not mutated by later turns.
+        assert len(provider.complete_calls[0].messages) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -326,7 +342,7 @@ class TestMcpExecuteNodeExfiltration:
         """If mask_map placeholder appears in tool args, call is blocked."""
         stub = _make_stub_server()
         state = _make_state("Send data about Alice")
-        state.mask_map["Alice Smith"] = "<PERSON_0>"
+        state.mask_map["<PERSON_0>"] = "Alice Smith"
 
         provider = FakeProvider(
             complete_response="blocked",
@@ -350,7 +366,7 @@ class TestMcpExecuteNodeExfiltration:
     async def test_exfiltration_event_recorded(self) -> None:
         stub = _make_stub_server()
         state = _make_state()
-        state.mask_map["Bob"] = "<PERSON_0>"
+        state.mask_map["<PERSON_0>"] = "Bob"
 
         provider = FakeProvider(
             complete_response="blocked",

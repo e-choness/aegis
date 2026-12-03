@@ -16,11 +16,13 @@ class AuthMiddleware(BaseHTTPMiddleware):
         self._authenticator = authenticator
 
     # Paths that bypass authentication (Prometheus scraper, health probes).
+    # Matched per path segment, so "/metrics-admin" is not exempt.
     _BYPASS_PREFIXES: tuple[str, ...] = ("/metrics",)
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        path = request.url.path
         for prefix in self._BYPASS_PREFIXES:
-            if request.url.path.startswith(prefix):
+            if path == prefix or path.startswith(prefix + "/"):
                 return await call_next(request)
 
         principal = await self._authenticator.authenticate(request)  # type: ignore[union-attr]

@@ -54,9 +54,7 @@ async def test_async_create_run_background_returns_pending() -> None:
     """AsyncAegisClient.create_run(background=True) returns status=pending."""
     transport, api_key = _make_transport()
     async with AsyncAegisClient("http://test", api_key, transport=transport) as client:
-        result = await client.create_run(
-            [{"role": "user", "content": "hi"}], background=True
-        )
+        result = await client.create_run([{"role": "user", "content": "hi"}], background=True)
     assert result.status == "pending"
     assert result.response is None
 

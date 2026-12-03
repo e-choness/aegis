@@ -121,7 +121,8 @@ _ALWAYS_ALLOWED = frozenset({"StopIteration", "StopAsyncIteration", "GeneratorEx
 # Locate aegis-core source root relative to this test file
 _CORE_SRC = (
     Path(__file__).parent.parent.parent  # packages/
-    / "aegis-core" / "src"
+    / "aegis-core"
+    / "src"
 )
 
 

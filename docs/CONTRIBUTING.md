@@ -84,9 +84,12 @@ in `evals/baseline.json`.
   `scripts/eval_guards.py content`. The *Model evals* workflow runs that
   check (with the model and PyTorch cached) when the content pack, `evals/` or
   `uv.lock` change, and weekly.
-- `package.json` overrides Vite to a patched 7.x: VitePress 1.6 still pins
-  Vite 5, whose dev server has unfixed advisories. Drop the override once
-  VitePress 2 is stable.
+- The docs run on a VitePress 2 pre-release, which brings Vite 8 (VitePress
+  1.x can't use Vite 8: its builds succeed but drop the `.lean.js` page chunks
+  the site loads). `vitepress-plugin-mermaid` still declares VitePress 1 and
+  Mermaid ≤ 11 peers, so `package.json` overrides both to ours. Move to the
+  stable VitePress 2 release when it ships, and drop the overrides once the
+  plugin supports it.
 
 ## Working on the docs
 

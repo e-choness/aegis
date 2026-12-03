@@ -13,6 +13,7 @@ literal string ``"genesis"``.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 from datetime import UTC, datetime
@@ -232,6 +233,9 @@ class SqliteLedgerStore:
     def __init__(self, path: str) -> None:
         self._path = path
         self._ready = False
+        # Concurrent runs finish concurrently: appends must not interleave, or
+        # two of them read the same head and the second INSERT fails.
+        self._append_lock = asyncio.Lock()
 
     async def _ensure_table(self) -> None:
         if self._ready:
@@ -249,8 +253,11 @@ class SqliteLedgerStore:
         await self._ensure_table()
         import aiosqlite
 
-        async with aiosqlite.connect(self._path) as db:
-            # Determine next seq and prev_hash atomically within one connection.
+        async with self._append_lock, aiosqlite.connect(self._path) as db:
+            # BEGIN IMMEDIATE takes the write lock *before* reading the head, so
+            # another process appending to the same file waits instead of
+            # chaining onto the same prev_hash.
+            await db.execute("BEGIN IMMEDIATE")
             async with db.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM evidence") as cur:
                 next_seq: int = (await cur.fetchone())[0]  # type: ignore[index]
             async with db.execute("SELECT hash FROM evidence ORDER BY seq DESC LIMIT 1") as cur:

@@ -23,6 +23,8 @@ from aegis_core.pipeline.state import RunState
 from aegis_core.providers.models import Message
 from aegis_server.auth.protocol import Principal
 from aegis_server.recording import record_run
+from aegis_server.routes.hitl import ResumeRequest
+from aegis_server.routes.hitl import resume_run as _hitl_resume
 from aegis_server.store.run_store import RunRecord, RunStore
 from aegis_server.telemetry import run_span
 
@@ -280,10 +282,8 @@ async def showcase_reset_budget(body: BudgetResetRequest, request: Request) -> d
 
 @router.post("/showcase/api/runs/{run_id}/resume", include_in_schema=False)
 async def showcase_resume_run(
-    run_id: str, body: dict[str, str], request: Request
+    run_id: str, body: ResumeRequest, request: Request
 ) -> dict[str, object]:
-    from aegis_server.routes.hitl import ResumeRequest, resume_run as _hitl_resume  # noqa: I001
-
-    req = ResumeRequest(decision=body.get("decision", "approved"))
-    result = await _hitl_resume(run_id, req, request)
+    # A missing or unknown decision is a 422, never an implicit approval.
+    result = await _hitl_resume(run_id, body, request)
     return result.model_dump()

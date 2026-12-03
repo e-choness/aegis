@@ -90,3 +90,16 @@ def test_named_masking_records_a_sanitize_verdict_without_values() -> None:
 def test_unnamed_masking_records_nothing() -> None:
     delta = mask_messages(_state("a@x.io"), _finder(**{"a@x.io": "EMAIL"}))
     assert delta.events is None
+
+
+def test_unmask_restores_each_placeholder_once() -> None:
+    # The person's name is itself placeholder-shaped text: it must come back
+    # verbatim, not be substituted again by the next mask_map entry.
+    mask_map = {"<PERSON_0>": "<EMAIL_ADDRESS_0>", "<EMAIL_ADDRESS_0>": "a@x.com"}
+    assert unmask("<PERSON_0> wrote to <EMAIL_ADDRESS_0>", mask_map) == (
+        "<EMAIL_ADDRESS_0> wrote to a@x.com"
+    )
+
+
+def test_unmask_handles_non_ascii_entity_types() -> None:
+    assert unmask("id: <IDENTITÉ_0>", {"<IDENTITÉ_0>": "123"}) == "id: 123"

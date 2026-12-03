@@ -28,6 +28,7 @@ from aegis_core.providers import (
     ProviderProfileStore,
 )
 from aegis_core.providers.litellm_provider import LiteLLMProvider, _map_litellm_error
+from aegis_core.providers.models import ToolCall
 from aegis_core.testing import FakeProvider, ProviderContractKit
 
 # ---------------------------------------------------------------------------
@@ -163,6 +164,7 @@ def _make_litellm_stub(
 
     choice = MagicMock()
     choice.message.content = text
+    choice.message.tool_calls = None
     choice.finish_reason = finish_reason
 
     response = MagicMock()
@@ -235,6 +237,71 @@ class TestLiteLLMProvider:
             asyncio.run(p.complete(req))
         _, kwargs = stub.acompletion.call_args
         assert kwargs.get("max_tokens") == 100
+
+    def test_complete_sends_tools_and_parses_tool_calls(self) -> None:
+        stub = _make_litellm_stub(text="", finish_reason="tool_calls")
+        call = MagicMock()
+        call.id = "call_1"
+        call.function.name = "search"
+        call.function.arguments = '{"q": "refunds"}'
+        stub.acompletion.return_value.choices[0].message.tool_calls = [call]
+        tools = [{"name": "search", "description": "Search", "parameters": {"type": "object"}}]
+        req = CompletionRequest(
+            messages=[Message(role="user", content="hi")], model="gpt-4o", tools=tools
+        )
+        with patch("aegis_core.providers.litellm_provider._import_litellm", return_value=stub):
+            result = asyncio.run(self._provider().complete(req))
+        _, kwargs = stub.acompletion.call_args
+        assert kwargs["tools"] == [
+            {
+                "type": "function",
+                "function": {
+                    "name": "search",
+                    "description": "Search",
+                    "parameters": {"type": "object"},
+                },
+            }
+        ]
+        assert [(c.id, c.name, c.arguments) for c in result.tool_calls] == [
+            ("call_1", "search", {"q": "refunds"})
+        ]
+
+    def test_complete_sends_tool_turns_in_wire_format(self) -> None:
+        stub = _make_litellm_stub()
+        req = CompletionRequest(
+            messages=[
+                Message(role="user", content="hi"),
+                Message(
+                    role="assistant",
+                    content="",
+                    tool_calls=[ToolCall(id="c1", name="search", arguments={"q": "x"})],
+                ),
+                Message(role="tool", content="result", tool_call_id="c1"),
+                # RAG context: a tool message answering no call goes as context.
+                Message(role="tool", content="retrieved passage"),
+            ],
+            model="gpt-4o",
+        )
+        with patch("aegis_core.providers.litellm_provider._import_litellm", return_value=stub):
+            asyncio.run(self._provider().complete(req))
+        _, kwargs = stub.acompletion.call_args
+        assert kwargs["messages"] == [
+            {"role": "user", "content": "hi"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "type": "function",
+                        "function": {"name": "search", "arguments": '{"q": "x"}'},
+                    }
+                ],
+            },
+            {"role": "tool", "content": "result", "tool_call_id": "c1"},
+            {"role": "user", "content": "retrieved passage"},
+        ]
+        assert "tools" not in kwargs
 
     def test_stream_yields_chunks(self) -> None:
         stub = _make_stream_stub(["tok1", "tok2"])

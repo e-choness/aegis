@@ -6,8 +6,9 @@ anywhere else; use this module's classes instead.
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
 
@@ -21,8 +22,10 @@ from aegis_core.providers.models import (
     Chunk,
     CompletionRequest,
     CompletionResult,
+    Message,
     ProviderInfo,
     ResidencyInfo,
+    ToolCall,
     UsageInfo,
 )
 
@@ -54,6 +57,67 @@ def _map_litellm_error(exc: Exception) -> AegisProviderError:
     if "Timeout" in cls_name or "timeout" in msg.lower():
         return AegisProviderTimeoutError(msg)
     return AegisProviderError(msg)
+
+
+def _wire_messages(messages: list[Message]) -> list[dict[str, Any]]:
+    """Messages in the OpenAI chat format LiteLLM takes (it converts for Anthropic)."""
+    wire: list[dict[str, Any]] = []
+    for m in messages:
+        if m.role == "tool" and not m.tool_call_id:
+            # Not the answer to a call (e.g. RAG context): every provider
+            # rejects a tool message without a call id, so send it as context.
+            wire.append({"role": "user", "content": m.content})
+            continue
+        msg: dict[str, Any] = {"role": m.role, "content": m.content}
+        if m.tool_call_id:
+            msg["tool_call_id"] = m.tool_call_id
+        if m.tool_calls:
+            msg["tool_calls"] = [
+                {
+                    "id": tc.id,
+                    "type": "function",
+                    "function": {"name": tc.name, "arguments": json.dumps(tc.arguments)},
+                }
+                for tc in m.tool_calls
+            ]
+        wire.append(msg)
+    return wire
+
+
+def _wire_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``{name, description, parameters}`` tool schemas as OpenAI function tools."""
+    wire: list[dict[str, Any]] = []
+    for t in tools:
+        if t.get("type") == "function":  # already in wire format
+            wire.append(t)
+            continue
+        wire.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": t["name"],
+                    "description": t.get("description") or "",
+                    "parameters": t.get("parameters") or {"type": "object", "properties": {}},
+                },
+            }
+        )
+    return wire
+
+
+def _parse_tool_calls(message: object) -> list[ToolCall]:
+    """The tool calls on a LiteLLM response message, arguments decoded from JSON."""
+    calls: list[ToolCall] = []
+    for i, tc in enumerate(getattr(message, "tool_calls", None) or []):
+        fn = tc.function
+        raw = fn.arguments or "{}"
+        try:
+            args = json.loads(raw) if isinstance(raw, str) else dict(raw)
+        except (ValueError, TypeError):
+            args = {"_raw": raw}  # malformed JSON from the model: keep it visible to guards
+        if not isinstance(args, dict):
+            args = {"value": args}
+        calls.append(ToolCall(id=tc.id or f"call_{i}", name=fn.name, arguments=args))
+    return calls
 
 
 class LiteLLMProvider:
@@ -119,10 +183,12 @@ class LiteLLMProvider:
 
     async def complete(self, req: CompletionRequest) -> CompletionResult:
         litellm = _import_litellm()
-        messages = [{"role": m.role, "content": m.content} for m in req.messages]
+        messages = _wire_messages(req.messages)
         kw = self._call_kwargs()
         if req.max_tokens is not None:
             kw["max_tokens"] = req.max_tokens
+        if req.tools:
+            kw["tools"] = _wire_tools(req.tools)
         try:
             response = await litellm.acompletion(  # type: ignore[union-attr]
                 model=req.model or self._model,
@@ -134,18 +200,20 @@ class LiteLLMProvider:
         except Exception as exc:
             raise _map_litellm_error(exc) from exc
 
-        text = response.choices[0].message.content or ""
+        message = response.choices[0].message
+        text = message.content or ""
         finish = response.choices[0].finish_reason or "stop"
         return CompletionResult(
             text=text,
             model=getattr(response, "model", req.model),
             usage=self._extract_usage(response),
             finish_reason=finish,
+            tool_calls=_parse_tool_calls(message),
         )
 
     async def stream(self, req: CompletionRequest) -> AsyncIterator[Chunk]:
         litellm = _import_litellm()
-        messages = [{"role": m.role, "content": m.content} for m in req.messages]
+        messages = _wire_messages(req.messages)
         kw = self._call_kwargs()
         if req.max_tokens is not None:
             kw["max_tokens"] = req.max_tokens
